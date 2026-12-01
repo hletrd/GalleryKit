@@ -13,6 +13,9 @@ jobs:
       CLIP_MODELS_ROOT: ${{ github.workspace }}/apps/web/data/models/clip
       CLIP_OFFLINE_LOAD: "1"
       CLIP_INTEGRATION: "1"
+      # onnxruntime-node 1.21.0 downloads CUDA binaries on linux-x64 during
+      # npm ci; that release asset now returns 404 and runners have no GPU.
+      ONNXRUNTIME_NODE_INSTALL_CUDA: skip
     steps:
       - name: Checkout
         uses: actions/checkout@v4

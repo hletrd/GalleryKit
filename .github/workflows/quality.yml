@@ -35,6 +35,9 @@ jobs:
       ADMIN_PASSWORD: correct-horse-battery-staple
       E2E_ADMIN_PASSWORD: correct-horse-battery-staple
       SESSION_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      # onnxruntime-node 1.21.0 downloads CUDA binaries on linux-x64 during
+      # npm ci; that release asset now returns 404 and runners have no GPU.
+      ONNXRUNTIME_NODE_INSTALL_CUDA: skip
     steps:
       - name: Checkout
         uses: actions/checkout@v4
