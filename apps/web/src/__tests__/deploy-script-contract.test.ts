@@ -307,8 +307,8 @@ describe('deploy script safety contract', () => {
         expect(prodDepsBlock).toContain('ARG TARGETARCH');
         expect(prodDepsBlock).toContain('npm ci --omit=dev --workspace=apps/web');
         expect(prodDepsBlock).toContain('npm install --workspace=apps/web --omit=dev --include=optional --no-save');
-        expect(prodDepsBlock).toContain('@img/sharp-libvips-linux-${npm_arch}@1.2.4');
-        expect(prodDepsBlock).toContain('@img/sharp-linux-${npm_arch}@0.34.5');
+        expect(prodDepsBlock).toContain('@img/sharp-libvips-linux-${npm_arch}@1.3.5');
+        expect(prodDepsBlock).toContain('@img/sharp-linux-${npm_arch}@0.35.6');
         expect(prodDepsBlock).toContain('node -e "require(\'sharp\')"');
     });
 

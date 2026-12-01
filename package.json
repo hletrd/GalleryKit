@@ -10,6 +10,9 @@
             ".": "^16.4.6",
             "postcss": "8.5.16"
         },
+        "@huggingface/transformers": {
+            "sharp": "^0.35.6"
+        },
         "@esbuild-kit/core-utils@3.3.2": {
             "esbuild": "0.28.1"
         }

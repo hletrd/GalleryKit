@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 import exifReader from 'exif-reader';
 
 import os from 'os';
@@ -899,7 +899,7 @@ export async function saveOriginalAndGetMetadata(file: File): Promise<ImageProce
     // encoders write upright pixels with no orientation tag.
     const image = sharp(originalPath, { limitInputPixels: maxInputPixels, failOn: 'error', sequentialRead: true, autoOrient: true });
 
-    let metadata: sharp.Metadata;
+    let metadata: Metadata;
     try {
         metadata = await image.metadata();
     } catch (e) {
@@ -1294,6 +1294,9 @@ export async function processImageFormats(
                     // CM-LOW-11: effort:6 squeezes ~10% off file size at
                     // ~30% extra CPU; encode time is amortized over many
                     // views on a self-hosted gallery.
+                    // Sharp 0.35 switched the lossy AVIF default to `iq` tuning, which
+                    // changes size and fidelity at the same quality. Keep `ssim` so new
+                    // derivatives match the ones IMAGE_PIPELINE_VERSION already covers.
                     const wantHighBitdepth = isWideGamutSource && await canUseHighBitdepthAvif();
                     await writeFinalPathAtomically(outputPath, async (tmpPath) => {
                         try {
@@ -1303,6 +1306,7 @@ export async function processImageFormats(
                                 .avif({
                                     quality: qualityAvif,
                                     effort: effectiveEffort,
+                                    tune: 'ssim',
                                     ...(wantHighBitdepth ? { bitdepth: 10 } : {}),
                                 })
                                 .toFile(tmpPath);
@@ -1325,6 +1329,7 @@ export async function processImageFormats(
                                     .avif({
                                         quality: qualityAvif,
                                         effort: effectiveEffort,
+                                        tune: 'ssim',
                                         bitdepth: 8,
                                     })
                                     .toFile(tmpPath);
@@ -1793,7 +1798,7 @@ export async function stripGpsFromOriginal(filePath: string): Promise<boolean> {
             await pipeline.tiff({ compression: 'lzw' }).toFile(tmpPath);
         } else if (ext === '.avif') {
             console.warn('stripGpsFromOriginal: lossless AVIF scrub failed; re-encoding at q90', { filePath });
-            await pipeline.avif({ quality: 90 }).toFile(tmpPath);
+            await pipeline.avif({ quality: 90, tune: 'ssim' }).toFile(tmpPath);
         } else if (ext === '.heic' || ext === '.heif') {
             // Prebuilt Sharp cannot encode HEVC-compressed HEIF (patent
             // licensing), so a malformed HEIC that defeats the lossless

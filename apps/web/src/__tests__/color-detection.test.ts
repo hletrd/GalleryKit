@@ -188,7 +188,7 @@ describe('detectColorSignals', () => {
         const metaBuf = makeMeta([iprp]);
         await fs.writeFile(tmpFile, metaBuf);
         try {
-            return await detectColorSignals(tmpFile, {}, makeMockMeta({ format: 'avif', ...metaOverride }));
+            return await detectColorSignals(tmpFile, {}, makeMockMeta({ format: 'heif', ...metaOverride }));
         } finally {
             await fs.unlink(tmpFile).catch(() => {});
         }
@@ -459,7 +459,7 @@ describe('detectColorSignals', () => {
             iccBuf.writeUInt32BE(0, 148);
             iccBuf.writeUInt32BE(11, 152);
             iccBuf.write('Display P3\x00', 156);
-            const meta = makeMockMeta({ format: 'avif', icc: iccBuf });
+            const meta = makeMockMeta({ format: 'heif', icc: iccBuf });
             const signals = await detectColorSignals(tmpFile, {}, meta);
             expect(signals.transferFunction).toBe('pq');
             expect(signals.isHdr).toBe(true);

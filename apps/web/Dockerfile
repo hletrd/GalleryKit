@@ -54,8 +54,8 @@ RUN npm ci --workspace=apps/web --include=optional && \
         *) echo "Unsupported TARGETARCH=${TARGETARCH:-unset}; expected amd64 or arm64" >&2; exit 1 ;; \
     esac && \
     npm install --workspace=apps/web --include=optional --no-save \
-        @img/sharp-libvips-linux-${npm_arch}@1.2.4 \
-        @img/sharp-linux-${npm_arch}@0.34.5 \
+        @img/sharp-libvips-linux-${npm_arch}@1.3.5 \
+        @img/sharp-linux-${npm_arch}@0.35.6 \
         @parcel/watcher-linux-${npm_arch}-glibc@2.5.6 \
         @swc/core-linux-${npm_arch}-gnu@1.15.43 \
         @next/swc-linux-${npm_arch}-gnu@16.4.6 \
@@ -80,8 +80,8 @@ RUN npm ci --omit=dev --workspace=apps/web && \
         *) echo "Unsupported TARGETARCH=${TARGETARCH:-unset}; expected amd64 or arm64" >&2; exit 1 ;; \
     esac && \
     npm install --workspace=apps/web --omit=dev --include=optional --no-save \
-        @img/sharp-libvips-linux-${npm_arch}@1.2.4 \
-        @img/sharp-linux-${npm_arch}@0.34.5 && \
+        @img/sharp-libvips-linux-${npm_arch}@1.3.5 \
+        @img/sharp-linux-${npm_arch}@0.35.6 && \
     node -e "require('sharp')"
 
 # Guarantee the workspace-nested tree exists even if a future lockfile hoists

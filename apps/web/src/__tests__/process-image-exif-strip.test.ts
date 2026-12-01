@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import exifReader from 'exif-reader';
 import os from 'os';
 import path from 'path';
@@ -53,11 +53,8 @@ function trackId(id: string): string {
  * stripped from public derivatives.
  */
 async function makeJpegWithGps(destPath: string): Promise<void> {
-    // Sharp 0.34 requires every EXIF tag to be a string. The EXIF type
-    // surface in @types/sharp is narrow but libvips accepts arbitrary IFD
-    // names (ExifIFD, GPSIFD), so we widen the structural shape using
-    // `unknown`-keyed records to satisfy the typechecker while delivering
-    // the additional IFDs at runtime.
+    // Sharp requires every EXIF tag to be a string and, since 0.35, every
+    // directory to be keyed IFD0-IFD3 (IFD2 is Exif, IFD3 is GPS).
     type WideExif = Record<string, Record<string, string>>;
     const exifFixture: WideExif = {
         IFD0: {
@@ -65,19 +62,19 @@ async function makeJpegWithGps(destPath: string): Promise<void> {
             Model: 'EOS R5',
             Software: 'Adobe Lightroom Classic 13.0',
         },
-        ExifIFD: {
+        IFD2: {
             LensModel: 'RF 24-105mm F4 L IS USM',
             BodySerialNumber: 'CN-12345-TEST',
             LensSerialNumber: 'LN-67890-TEST',
         },
-        GPSIFD: {
+        IFD3: {
             GPSLatitudeRef: 'N',
             GPSLatitude: '37/1 30/1 15/1',
             GPSLongitudeRef: 'W',
             GPSLongitude: '122/1 17/1 30/1',
         },
     };
-    type WriteOptions = Parameters<sharp.Sharp['withMetadata']>[0];
+    type WriteOptions = Parameters<Sharp['withMetadata']>[0];
     await sharp({
         create: { width: 16, height: 16, channels: 3, background: { r: 100, g: 150, b: 200 } },
     })
