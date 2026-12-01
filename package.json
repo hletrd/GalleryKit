@@ -7,7 +7,7 @@
     "overrides": {
         "postcss": "8.5.16",
         "next": {
-            ".": "^16.2.10",
+            ".": "^16.4.6",
             "postcss": "8.5.16"
         },
         "@esbuild-kit/core-utils@3.3.2": {

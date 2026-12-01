@@ -58,7 +58,7 @@ RUN npm ci --workspace=apps/web --include=optional && \
         @img/sharp-linux-${npm_arch}@0.34.5 \
         @parcel/watcher-linux-${npm_arch}-glibc@2.5.6 \
         @swc/core-linux-${npm_arch}-gnu@1.15.43 \
-        @next/swc-linux-${npm_arch}-gnu@16.2.10 \
+        @next/swc-linux-${npm_arch}-gnu@16.4.6 \
         lightningcss-linux-${npm_arch}-gnu@1.32.0
 
 # Guarantee the workspace-nested tree exists even if a future lockfile hoists
