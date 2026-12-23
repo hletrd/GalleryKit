@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="https://gallery.atik.kr">Example deployment</a> &middot;
-  <a href="#getting-started">Getting Started</a> &middot;
+  <a href="#slowstart-for-humans">Getting started</a> &middot;
   <a href="#docker-deployment">Docker</a>
 </p>
 
@@ -33,11 +33,54 @@ The linked example deployment is a live GalleryKit site and may include deployme
 **For:** finished-photo publishing, private original storage, self-hosted sharing, browser-managed color-faithful delivery, and operator-controlled search.  
 **Not for:** editing, culling, scoring, proofing, payment, or hosted SaaS workflows.
 
+## Quickstart with agents
+
+```sh
+claude "Set up https://github.com/hletrd/gallerykit by following its docs/agent-quickstart.md"
+```
+
+Codex and other coding agents take the same text.
+
+## Slowstart for humans
+
+You need git, Node.js 24 or newer, npm, OpenSSL and a running MySQL 8.0 or newer. Create the database and its user (on Ubuntu and Debian with `sudo mysql` instead of `mysql -uroot -p`):
+
+```bash
+mysql -uroot -p <<'SQL'
+CREATE DATABASE gallerykit CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'gallerykit'@'localhost' IDENTIFIED BY 'change-this-password';
+GRANT ALL PRIVILEGES ON gallerykit.* TO 'gallerykit'@'localhost';
+SQL
+mysql -ugallerykit -p gallerykit -e "SELECT 1"
+```
+
+Don't skip the last line: without this login the app stops with a `caching_sha2_password` error. Repeat it after each restart of MySQL.
+
+Then get the app and its two config files:
+
+```bash
+git clone https://github.com/hletrd/gallerykit.git
+cd gallerykit
+npm install
+cp apps/web/.env.local.example apps/web/.env.local
+chmod 600 apps/web/.env.local
+cp apps/web/src/site-config.example.json apps/web/src/site-config.json
+```
+
+In `apps/web/.env.local` set three values: `DB_PASSWORD` (the one from above), `ADMIN_PASSWORD` (at least 16 characters) and `SESSION_SECRET` (the output of `openssl rand -hex 32`). Then create the tables and start the app:
+
+```bash
+npm run init --workspace=apps/web
+npm run dev
+```
+
+Open [localhost:3000/en/admin](http://localhost:3000/en/admin) and log in. Look through Settings before the first upload, above all GPS stripping and output sizes. Then create a category and upload a photo; it appears on the public homepage.
+
 ## Product shape
 
-- **Visitor experience:** fast public galleries, localized photo pages, map/timeline browsing, per-photo or shared-album links, and optional semantic search once an operator has activated it.
-- **Admin experience:** upload finished photos, edit public metadata, manage categories/tags/share links, review color/GPS handling, and run backups/restores from a trusted admin session.
-- **Operator experience:** deploy with Docker, manage host storage and MySQL, seed CLIP model weights when semantic search is wanted, run embedding/color backfills deliberately, and keep production secrets in env files outside git.
+- Visitors see public galleries, photo pages in English and Korean, a map and a timeline, shared albums and, if the operator has set it up, semantic search.
+- Admins upload finished photos, edit their metadata, manage categories, tags and share links, check color and GPS handling, and run backups and restores.
+- Operators deploy with Docker, look after storage and MySQL, load the CLIP weights if they want semantic search, run the embedding and color backfills, and keep the secrets in env files outside git.
 
 ## Features
 
@@ -47,13 +90,13 @@ The linked example deployment is a live GalleryKit site and may include deployme
 - **Categories & Sharing** -- organize photos into categories with slug aliases and publish per-photo or group share links with Base56 short keys
 - **EXIF Extraction** -- camera model, lens, ISO, aperture, shutter speed, focal length, GPS, ICC name, source bit depth, color pipeline decision (admin). Review GPS stripping before the first upload; once any photo exists, the setting is locked because changing it later would not rewrite already stored originals.
 - **Tagging & Search** -- keyword metadata search across titles, descriptions, cameras, and tags
-- **Semantic Search (AI, self-hosted, operator-runbook)** -- natural-language photo search in **English & Korean** plus **"similar photos"** (image→image), powered by an in-process multilingual CLIP encoder (jina-clip-v2, int8 ONNX on CPU — no per-query API cost). **Disabled by default; production mode is not enabled from the Settings UI** and requires operator setup (one-time public model-weight download into the host bind mount + backfill + env opt-in). Runtime photo/query inference stays local and offline after weights are seeded. Results are served from a bounded newest-first embedding scan, not a vector index. Repeated backfill runs can finish a missing-embedding backlog but do not rotate the request-time scan to older rows; broader old-photo recall requires raising the bounded scan limit within its hard cap or adding a vector index. A production deployment may enable it after the runbook checks; fresh installs do not.
+- **Semantic Search (AI, self-hosted, operator-runbook)** -- natural-language photo search in **English & Korean** plus **"similar photos"** (image→image), powered by an in-process multilingual CLIP encoder (jina-clip-v2, int8 ONNX on CPU, no API cost per query). **Disabled by default; production mode is not enabled from the Settings UI** and requires operator setup (one-time public model-weight download into the host bind mount + backfill + env opt-in). Runtime photo/query inference stays local and offline after weights are seeded. Results are served from a bounded newest-first embedding scan, not a vector index. Repeated backfill runs can finish a missing-embedding backlog but do not rotate the request-time scan to older rows; broader old-photo recall requires raising the bounded scan limit within its hard cap or adding a vector index. A production deployment may enable it after the runbook checks; fresh installs do not.
 - **Progressive Web App** -- installable PWA with same-origin visited image caching and an offline HTML fallback; it is not a full offline gallery sync
 - **Admin Dashboard** -- drag-and-drop uploads, batch metadata editing, PAT-authenticated upload API for external clients (no Lightroom Classic plugin is bundled), multiple root-admin accounts for trusted co-admins (Argon2; no role separation yet); color tunables for chroma subsampling, AVIF effort, force-sRGB derivatives, HDR ingest opt-in
-
-GalleryKit is not a photo editor, culler, or scoring tool. Photos are expected to arrive after editing; admin batch operations change metadata only.
 - **Internationalization** -- English and Korean (next-intl), incl. localized color metadata
 - **Docker Support** -- standalone output with documented Linux host-network + reverse-proxy deployment
+
+GalleryKit is not a photo editor, culler, or scoring tool. Photos are expected to arrive after editing; admin batch operations change metadata only.
 
 ## Configuration
 
@@ -97,55 +140,7 @@ gallerykit/
 └── package.json              # Monorepo root (npm workspaces)
 ```
 
-## Getting Started
-
-### Prerequisites
-
-- **Node.js** v24+
-- **npm**
-- **MySQL** v8.0+
-
-### Installation
-
-```bash
-git clone https://github.com/hletrd/gallerykit.git
-cd gallerykit
-npm install
-# Create a local MySQL database/user first, then copy and edit the app environment.
-mysql -uroot -p -e "CREATE DATABASE gallerykit CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -uroot -p -e "CREATE USER 'gallerykit'@'localhost' IDENTIFIED BY 'change-this-password';"
-mysql -uroot -p -e "GRANT ALL PRIVILEGES ON gallerykit.* TO 'gallerykit'@'localhost'; FLUSH PRIVILEGES;"
-cp apps/web/.env.local.example apps/web/.env.local
-chmod 600 apps/web/.env.local
-$EDITOR apps/web/.env.local
-cp apps/web/src/site-config.example.json apps/web/src/site-config.json
-$EDITOR apps/web/src/site-config.json
-npm run init --workspace=apps/web
-npm run dev
-```
-
-After the dev server starts, log in at `/en/admin`, review Settings before the first upload (especially GPS stripping and output sizes), create a category, upload one photo, and confirm the public homepage renders it.
-
-### Remote Deploy Helper
-
-To let local automation deploy without re-entering SSH details each run, keep the target SSH config in a gitignored root `.env.deploy` file:
-
-```bash
-cp .env.deploy.example .env.deploy
-chmod 600 .env.deploy
-$EDITOR .env.deploy
-npm run deploy
-```
-
-`npm run deploy` reads `.env.deploy` when present, otherwise it falls back to `$HOME/.gallerykit-secrets/gallery-deploy.env`; set `DEPLOY_ENV_FILE` to point somewhere else. It derives the SSH deploy command from `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KEY`, and `DEPLOY_PATH`. Use `DEPLOY_REMOTE_SCRIPT` if you only need to change the remote entrypoint while keeping the derived SSH wrapper. Keep `DEPLOY_CMD` only as an escape hatch when you need a fully custom command.
-
-The helper accepts a private env file owned by the executing user or by the
-checkout owner. That checkout-owner trust is inherent: anyone who can replace
-the checkout-owned helper script can already control what the caller executes.
-Do not copy this exception into a root-owned immutable installed helper; such a
-helper must use an explicitly configured trusted principal instead.
-
-### Environment Setup
+## Environment
 
 Do this before `npm run init --workspace=apps/web`; the init script needs DB credentials plus `ADMIN_PASSWORD`. `SESSION_SECRET` is required for production runtime session signing, but it is not an init-time requirement. Keep `apps/web/.env.local` private (`chmod 600`) because the deploy script refuses group/world-readable runtime secret files. Edit it with your MySQL credentials, strong admin bootstrap secret, runtime session secret, and public URLs:
 
@@ -170,40 +165,51 @@ BASE_URL=http://localhost:3000
 # TRUSTED_PROXY_HOPS=1
 ```
 
-If you ever seeded an environment from older checked-in examples, rotate both
-`SESSION_SECRET` and any bootstrap/admin credentials immediately. Historical
-git values must be treated as compromised and must not be reused.
+Generate new values for `SESSION_SECRET` and `ADMIN_PASSWORD` for every
+deployment. Any value you find in this repository or its git history is public
+and must be replaced.
 
 Production builds require a real absolute public URL: set `BASE_URL` or replace `site-config.json.url` with a non-placeholder origin before `next build` / Docker build. The example values (`https://example.com`, localhost) are development placeholders and are rejected by the production build guard.
 If you set `BASE_URL`, `IMAGE_BASE_URL`, `UPLOAD_MAX_TOTAL_BYTES`, or `NEXT_UPLOAD_BODY_MAX_BYTES`, do it **before** running `next build` / `docker compose ... --build` so Next.js can validate public origins, allow remote image hosts, bake the same upload cap into the build, and bake the Server Action request body cap through Next config. The shipped compose file forwards those values as Docker build args when they are present in the shell/Compose environment; export them before `docker compose ... --build` if you rely on non-default build-time values. Use `https://` for production asset origins; plaintext `http://` is only acceptable for local development. `IMAGE_BASE_URL` must be an absolute URL without credentials, query strings, or hashes. When `IMAGE_BASE_URL` points at a different origin, derivative images are network-served by that origin; the service worker's visited-image cache applies only to same-origin `/uploads/...` responses unless you proxy CDN assets back through the app origin.
 `DB_SSL` defaults to TLS for non-localhost database hosts and plaintext for loopback/private local development. Runtime DB connections and backup/restore CLI calls fail closed for non-local DB hosts unless `DB_SSL_CA` points at the CA used to verify the server certificate; set `DB_SSL=false` only when the database connection is protected by a trusted private network. `QUEUE_CONCURRENCY` controls the in-process `PQueue` image conversion workers (default `1`); raise it only after confirming CPU and memory headroom alongside `SHARP_CONCURRENCY`.
 If you raise `UPLOAD_MAX_TOTAL_BYTES`, make sure your reverse proxy, temp storage, and container memory can safely handle that batch size. The shipped nginx config caps general requests at **2 MiB**, login at **64 KiB**, admin DB restore at **250 MiB**, admin dashboard uploads at **216 MiB**, and `/api/admin/lr/upload` at **216 MiB** so external PAT upload clients are not caught by the generic `/api/admin/` 2 MiB cap. The app separately enforces **200 MiB per file**, **2 GiB per upload window** by default, and **100 files per window**; keep those layers aligned if you customize either side.
-The shipped `apps/web/docker-compose.yml` already forces `TRUST_PROXY=true` and binds the standalone server to `127.0.0.1` when you use the documented host-network + nginx deployment. The checked-in nginx config is an internal HTTP hop behind a TLS-terminating edge; do not expose its port 80 listener directly as the public cleartext edge. It is intended as a single web-instance/single-writer deployment; restore maintenance, upload quotas, and image queue state are process-local. Keep those protections if you adapt the compose file, and do not scale the web service horizontally without moving those coordination states into shared storage.
+The shipped `apps/web/docker-compose.yml` already forces `TRUST_PROXY=true` and binds the standalone server to `127.0.0.1` when you use the documented host-network + nginx deployment. The nginx config in the repository is an internal HTTP hop behind a TLS-terminating edge; do not expose its port 80 listener directly as the public cleartext edge. It is intended as a single web-instance/single-writer deployment; restore maintenance, upload quotas, and image queue state are process-local. Keep those protections if you adapt the compose file, and do not scale the web service horizontally without moving those coordination states into shared storage.
 
-**`TRUST_PROXY=true` is required for rate limiting to work correctly behind a reverse proxy** (nginx, Caddy, Cloudflare, load balancers, etc.). The server reads `X-Forwarded-For` / `X-Real-IP` only when this flag is set; without it, `getClientIp()` returns `"unknown"` and every request collapses into a single shared rate-limit bucket, which both (a) lets abusive clients exhaust the login / search / share budgets shared with legitimate users, and (b) lets spoofed `X-Forwarded-For` headers be ignored (since they are never trusted at all). The checked-in nginx template overwrites incoming `X-Forwarded-For` with `$remote_addr`, so keep `TRUSTED_PROXY_HOPS=1` for the shipped nginx-app topology. If another trusted edge sits in front of nginx and you need the outer client IP, configure nginx `real_ip` for that trusted edge before forwarding headers to the app. The same trusted-proxy setting also affects same-origin validation for mutating admin actions, login cookie security, and DB backup downloads, so the proxy must overwrite `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` with values from the trusted edge hop. Admin same-origin checks intentionally fail closed when both `Origin` and `Referer` are absent. Only enable proxy trust when the incoming headers are actually set by a trusted proxy hop.
+**`TRUST_PROXY=true` is required for rate limiting to work correctly behind a reverse proxy** (nginx, Caddy, Cloudflare, load balancers, etc.). The server reads `X-Forwarded-For` / `X-Real-IP` only when this flag is set; without it, `getClientIp()` returns `"unknown"` and every request collapses into a single shared rate-limit bucket, which both (a) lets abusive clients exhaust the login / search / share budgets shared with legitimate users, and (b) lets spoofed `X-Forwarded-For` headers be ignored (since they are never trusted at all). The nginx template in the repository overwrites incoming `X-Forwarded-For` with `$remote_addr`, so keep `TRUSTED_PROXY_HOPS=1` for the shipped nginx-app topology. If another trusted edge sits in front of nginx and you need the outer client IP, configure nginx `real_ip` for that trusted edge before forwarding headers to the app. The same trusted-proxy setting also affects same-origin validation for mutating admin actions, login cookie security, and DB backup downloads, so the proxy must overwrite `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` with values from the trusted edge hop. Admin same-origin checks intentionally fail closed when both `Origin` and `Referer` are absent. Only enable proxy trust when the incoming headers are actually set by a trusted proxy hop.
 For bootstrap auth, prefer a generated secret or a precomputed Argon2 hash; do not deploy with placeholder passwords such as `password`.
 
 Database backups are SQL dumps stored under `data/backups/`. They are authenticated and non-public, but they are plaintext at rest; put the host directory on encrypted storage or move downloaded dumps into your own encrypted backup system. These dumps cover database rows only; back up private originals, public derivatives, and resource files from the host filesystem for a complete rollback.
 
-### Development
-
-```bash
-npm run dev
-```
-
-Opens at [http://localhost:3000](http://localhost:3000).
-
-### Building
+## Production build
 
 ```bash
 npm run build
 ```
 
+## Remote deploy helper
+
+To let local automation deploy without re-entering SSH details each run, keep the target SSH config in a gitignored root `.env.deploy` file:
+
+```bash
+cp .env.deploy.example .env.deploy
+chmod 600 .env.deploy
+$EDITOR .env.deploy
+npm run deploy
+```
+
+`npm run deploy` reads `.env.deploy` when present, otherwise it falls back to `$HOME/.gallerykit-secrets/gallery-deploy.env`; set `DEPLOY_ENV_FILE` to point somewhere else. It derives the SSH deploy command from `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KEY`, and `DEPLOY_PATH`. Use `DEPLOY_REMOTE_SCRIPT` if you only need to change the remote entrypoint while keeping the derived SSH wrapper. Keep `DEPLOY_CMD` only as an escape hatch when you need a fully custom command.
+
+The helper accepts a private env file owned by the executing user or by the
+checkout owner. That checkout-owner trust is inherent: anyone who can replace
+the checkout-owned helper script can already control what the caller executes.
+Do not copy this exception into a root-owned immutable installed helper; such a
+helper must use an explicitly configured trusted principal instead.
+
 ## Docker Deployment
 
 1. Configure `apps/web/.env.local`
 2. Ensure you are on a Linux host that supports `network_mode: host`, or adapt `apps/web/docker-compose.yml` for your container network.
-3. Provide a real `apps/web/src/site-config.json` before building the image; production/deploy builds now fail fast when that file is missing instead of silently copying the example template. The compose bind mount is not a live runtime configuration channel for statically imported JSON fields; rebuild/redeploy after changing it.
+3. Provide a real `apps/web/src/site-config.json` before building the image; production and deploy builds stop when that file is missing. The compose bind mount is not a live runtime configuration channel for statically imported JSON fields; rebuild/redeploy after changing it.
 4. Run:
 
 ```bash
@@ -214,10 +220,10 @@ The application listens on port 3000 on localhost; publish it through your rever
 
 `npm run deploy` (which runs `apps/web/deploy.sh` on the host) **auto-prunes stale Docker images, build cache, and dangling volumes after every deploy**, so a disk-constrained host stays clean without manual cleanup. The prune runs after the stack is back up, and bind-mounted data (`./data`, `./public/uploads`, `./public/resources`) plus the live container/image are never touched.
 
-Legacy originals must not remain under `public/uploads/original/`. The startup path now fails closed in production if that legacy public-original directory still contains files.
-The container liveness probe now uses `/api/live`. `/api/health` is liveness-only by default; set `HEALTH_CHECK_DB=true` only on private monitoring paths that intentionally need a DB readiness probe.
+Originals must not be in `public/uploads/original/`. In production the app does not start while that directory contains files.
+The container liveness probe uses `/api/live`. `/api/health` is liveness-only by default; set `HEALTH_CHECK_DB=true` only on private monitoring paths that intentionally need a DB readiness probe.
 
-The checked-in `apps/web/nginx/default.conf` proxies `/uploads/{jpeg,webp,avif}` back to Next by default, which matches the host-side nginx + app-container deployment. If you intentionally serve `/uploads/*` statically from a custom host nginx, point it at the host bind mount (`apps/web/public/uploads`) and preserve the private-originals 404 rule; do not copy container-internal paths into host nginx configs unchanged.
+The shipped `apps/web/nginx/default.conf` proxies `/uploads/{jpeg,webp,avif}` back to Next by default, which matches the host-side nginx + app-container deployment. If you intentionally serve `/uploads/*` statically from a custom host nginx, point it at the host bind mount (`apps/web/public/uploads`) and preserve the private-originals 404 rule; do not copy container-internal paths into host nginx configs unchanged.
 
 ## Upload API
 
@@ -241,7 +247,7 @@ GalleryKit exposes a PAT-authenticated upload route for external publish clients
 | Database | MySQL 8.0+, Drizzle ORM |
 | Auth | Argon2, HMAC-SHA256 sessions |
 | Images | Sharp (parallel AVIF/WebP/JPEG pipeline) |
-| Semantic search | jina-clip-v2 (int8 ONNX) via Transformers.js — in-process, CPU |
+| Semantic search | jina-clip-v2 (int8 ONNX) via Transformers.js, in-process on the CPU |
 | i18n | next-intl (en, ko) |
 | Deploy | Docker (standalone output, self-pruning deploy) |
 
