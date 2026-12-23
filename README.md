@@ -216,7 +216,7 @@ helper must use an explicitly configured trusted principal instead.
 docker compose --env-file apps/web/.env.local -f apps/web/docker-compose.yml up -d --build
 ```
 
-The application listens on port 3000 on localhost; publish it through your reverse proxy rather than exposing the host-network process directly. New original uploads are kept in the private data volume, processed JPEG/WebP/AVIF derivatives remain under `public/uploads/`, and runtime topic cover resources remain under `public/resources/`.
+The application listens on port 3000 on localhost; publish it through your reverse proxy rather than exposing the host-network process directly. Original uploads are kept in the private data volume, processed JPEG/WebP/AVIF files in `public/uploads/` and topic covers in `public/resources/`.
 
 `npm run deploy` (which runs `apps/web/deploy.sh` on the host) **auto-prunes stale Docker images, build cache, and dangling volumes after every deploy**, so a disk-constrained host stays clean without manual cleanup. The prune runs after the stack is back up, and bind-mounted data (`./data`, `./public/uploads`, `./public/resources`) plus the live container/image are never touched.
 
